@@ -79,16 +79,30 @@ const recentEvents = [
 // ─── Helper Components ────────────────────────────────────────────────────────
 
 function StatCard({ label, value, sub, color }: { label: string; value: string; sub: string; color: string }) {
+  const isPositiveTrend = sub.startsWith('+')
+  const isNegativeTrend = sub.startsWith('-') && !sub.includes('margin')
+  const trendColor = isPositiveTrend ? 'text-emerald-500' : isNegativeTrend ? 'text-red-400' : 'text-gray-400'
+
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
       <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{label}</p>
       <p className={`text-3xl font-bold mt-1 ${color}`}>{value}</p>
-      <p className="text-xs text-gray-400 mt-1">{sub}</p>
+      <p className={`text-xs mt-1 flex items-center gap-0.5 ${trendColor}`}>
+        {isPositiveTrend && <span>↑</span>}
+        {isNegativeTrend && <span>↓</span>}
+        {sub}
+      </p>
     </div>
   )
 }
 
-function LineChart({ data }: { data: typeof monthlyRevenue }) {
+function LineChart({
+  data,
+  activeMetric,
+}: {
+  data: typeof monthlyRevenue
+  activeMetric: 'revenue' | 'expenses' | 'profit'
+}) {
   const W = 600, H = 200, PAD = { top: 16, right: 16, bottom: 32, left: 56 }
   const innerW = W - PAD.left - PAD.right
   const innerH = H - PAD.top - PAD.bottom
@@ -105,6 +119,12 @@ function LineChart({ data }: { data: typeof monthlyRevenue }) {
 
   const ticks = [0, 25000, 50000, 75000, 100000]
 
+  const opacity = (metric: 'revenue' | 'expenses' | 'profit') =>
+    metric === activeMetric ? 1 : 0.2
+
+  const strokeWidth = (metric: 'revenue' | 'expenses' | 'profit') =>
+    metric === activeMetric ? 3 : 1.5
+
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }}>
       {ticks.map(t => (
@@ -118,11 +138,17 @@ function LineChart({ data }: { data: typeof monthlyRevenue }) {
       {data.map((d, i) => (
         <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#aaa">{d.month}</text>
       ))}
-      <path d={revPath} fill="none" stroke="#6366f1" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d={expPath} fill="none" stroke="#f87171" strokeWidth="2" strokeDasharray="4 2" strokeLinejoin="round" />
-      <path d={profPath} fill="none" stroke="#34d399" strokeWidth="2" strokeLinejoin="round" />
+      <path d={expPath} fill="none" stroke="#f87171" strokeWidth={strokeWidth('expenses')} strokeDasharray="4 2" strokeLinejoin="round" opacity={opacity('expenses')} />
+      <path d={profPath} fill="none" stroke="#34d399" strokeWidth={strokeWidth('profit')} strokeLinejoin="round" opacity={opacity('profit')} />
+      <path d={revPath} fill="none" stroke="#6366f1" strokeWidth={strokeWidth('revenue')} strokeLinejoin="round" opacity={opacity('revenue')} />
       {data.map((d, i) => (
-        <circle key={i} cx={x(i)} cy={y(d.revenue)} r="3" fill="#6366f1" />
+        <circle key={i} cx={x(i)} cy={y(d.revenue)} r={activeMetric === 'revenue' ? 3.5 : 2} fill="#6366f1" opacity={opacity('revenue')} />
+      ))}
+      {activeMetric === 'expenses' && data.map((d, i) => (
+        <circle key={i} cx={x(i)} cy={y(d.expenses)} r="3.5" fill="#f87171" />
+      ))}
+      {activeMetric === 'profit' && data.map((d, i) => (
+        <circle key={i} cx={x(i)} cy={y(d.profit)} r="3.5" fill="#34d399" />
       ))}
     </svg>
   )
@@ -234,6 +260,14 @@ function Dashboard() {
   const totalOrders = topCustomers.reduce((s, c) => s + c.orders, 0)
   const avgOrderValue = totalRevenue / totalOrders
 
+  const statusCounts = {
+    All: topCustomers.length,
+    Active: topCustomers.filter(c => c.status === 'Active').length,
+    'At Risk': topCustomers.filter(c => c.status === 'At Risk').length,
+    Churned: topCustomers.filter(c => c.status === 'Churned').length,
+    New: topCustomers.filter(c => c.status === 'New').length,
+  }
+
   const filteredCustomers = topCustomers
     .filter(c => customerFilter === 'All' || c.status === customerFilter)
     .sort((a, b) => {
@@ -257,6 +291,22 @@ function Dashboard() {
     'Gold': 'bg-yellow-100 text-yellow-700',
     'Silver': 'bg-gray-100 text-gray-600',
     'Bronze': 'bg-orange-50 text-orange-600',
+  }
+
+  const trafficTotals = trafficSources.reduce(
+    (acc, row) => ({
+      sessions: acc.sessions + row.sessions,
+      conversions: acc.conversions + row.conversions,
+      revenue: acc.revenue + row.revenue,
+    }),
+    { sessions: 0, conversions: 0, revenue: 0 }
+  )
+  const trafficAvgRate = ((trafficTotals.conversions / trafficTotals.sessions) * 100).toFixed(2)
+
+  const metricLegend = {
+    revenue: { color: '#6366f1', label: 'Revenue', dashed: false },
+    expenses: { color: '#f87171', label: 'Expenses', dashed: true },
+    profit: { color: '#34d399', label: 'Profit', dashed: false },
   }
 
   return (
@@ -322,12 +372,26 @@ function Dashboard() {
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-semibold text-gray-800">Monthly Revenue vs Expenses</h2>
               <div className="flex gap-4 text-xs text-gray-500">
-                <span className="flex items-center gap-1.5"><span className="w-4 h-0.5 bg-indigo-500 inline-block" /> Revenue</span>
-                <span className="flex items-center gap-1.5"><span className="w-4 h-0.5 bg-red-400 inline-block" style={{ borderTop: '2px dashed' }} /> Expenses</span>
-                <span className="flex items-center gap-1.5"><span className="w-4 h-0.5 bg-emerald-400 inline-block" /> Profit</span>
+                {(['revenue', 'expenses', 'profit'] as const).map(m => (
+                  <span
+                    key={m}
+                    className={`flex items-center gap-1.5 cursor-pointer transition-opacity ${activeMetric === m ? 'opacity-100' : 'opacity-40'}`}
+                    onClick={() => setActiveMetric(m)}
+                  >
+                    <svg width="16" height="8">
+                      <line
+                        x1="0" y1="4" x2="16" y2="4"
+                        stroke={metricLegend[m].color}
+                        strokeWidth="2"
+                        strokeDasharray={metricLegend[m].dashed ? '4 2' : undefined}
+                      />
+                    </svg>
+                    <span className="capitalize">{m}</span>
+                  </span>
+                ))}
               </div>
             </div>
-            <LineChart data={monthlyRevenue} />
+            <LineChart data={monthlyRevenue} activeMetric={activeMetric} />
           </div>
 
           {/* Donut */}
@@ -366,6 +430,7 @@ function Dashboard() {
                   order: 'bg-indigo-50', refund: 'bg-orange-50', signup: 'bg-blue-50',
                   error: 'bg-red-50', upgrade: 'bg-emerald-50',
                 }
+                const valueColor = ev.value.startsWith('-') ? 'text-red-500' : ev.value.startsWith('+') ? 'text-emerald-600' : 'text-gray-700'
                 return (
                   <div key={i} className={`flex gap-3 p-2.5 rounded-lg ${bg[ev.type]}`}>
                     <span className="text-base">{icon[ev.type]}</span>
@@ -374,7 +439,7 @@ function Dashboard() {
                       <p className="text-xs text-gray-500">{ev.user}</p>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className="text-xs font-semibold text-gray-700">{ev.value}</p>
+                      <p className={`text-xs font-semibold ${valueColor}`}>{ev.value}</p>
                       <p className="text-xs text-gray-400">{ev.time}</p>
                     </div>
                   </div>
@@ -417,6 +482,16 @@ function Dashboard() {
                   </tr>
                 ))}
               </tbody>
+              <tfoot className="border-t border-gray-200 bg-gray-50">
+                <tr>
+                  <td className="px-4 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">Total</td>
+                  <td className="px-4 py-3 text-xs font-semibold text-gray-800">{trafficTotals.sessions.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-xs font-semibold text-gray-800">{trafficTotals.conversions.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-xs font-semibold text-gray-800">{trafficAvgRate}% avg</td>
+                  <td className="px-4 py-3 text-xs font-semibold text-gray-800">${trafficTotals.revenue.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-xs font-semibold text-gray-800">${(trafficTotals.revenue / trafficTotals.sessions).toFixed(2)}</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </div>
@@ -430,13 +505,18 @@ function Dashboard() {
                 <button
                   key={f}
                   onClick={() => setCustomerFilter(f)}
-                  className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors ${
+                  className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors flex items-center gap-1.5 ${
                     customerFilter === f
                       ? 'bg-indigo-600 text-white'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
                 >
                   {f}
+                  <span className={`text-xs rounded-full px-1.5 py-0.5 font-semibold ${
+                    customerFilter === f ? 'bg-indigo-500 text-white' : 'bg-gray-200 text-gray-500'
+                  }`}>
+                    {statusCounts[f]}
+                  </span>
                 </button>
               ))}
             </div>
