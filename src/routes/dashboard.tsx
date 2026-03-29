@@ -78,32 +78,41 @@ const recentEvents = [
 
 // ─── Helper Components ────────────────────────────────────────────────────────
 
-function StatCard({ label, value, sub, color }: { label: string; value: string; sub: string; color: string }) {
+function StatCard({
+  label, value, sub, isHero = false,
+}: { label: string; value: string; sub: string; isHero?: boolean }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+    <div className={`bg-white rounded-xl border p-5 shadow-sm ${isHero ? 'border-indigo-200 ring-1 ring-indigo-100' : 'border-gray-200'}`}>
       <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{label}</p>
-      <p className={`text-3xl font-bold mt-1 ${color}`}>{value}</p>
+      <p className={`text-3xl font-bold mt-1 ${isHero ? 'text-indigo-600' : 'text-gray-800'}`}>{value}</p>
       <p className="text-xs text-gray-400 mt-1">{sub}</p>
     </div>
   )
 }
 
-function LineChart({ data }: { data: typeof monthlyRevenue }) {
-  const W = 600, H = 200, PAD = { top: 16, right: 16, bottom: 32, left: 56 }
+type ActiveMetric = 'revenue' | 'expenses' | 'profit'
+
+function LineChart({ data, activeMetric }: { data: typeof monthlyRevenue; activeMetric: ActiveMetric }) {
+  const W = 600, H = 200
+  const PAD = { top: 16, right: 72, bottom: 32, left: 56 }
   const innerW = W - PAD.left - PAD.right
   const innerH = H - PAD.top - PAD.bottom
 
   const maxVal = Math.max(...data.map(d => d.revenue))
-  const minVal = 0
 
   const x = (i: number) => PAD.left + (i / (data.length - 1)) * innerW
-  const y = (v: number) => PAD.top + innerH - ((v - minVal) / (maxVal - minVal)) * innerH
+  const y = (v: number) => PAD.top + innerH - (v / maxVal) * innerH
 
   const revPath = data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${x(i)} ${y(d.revenue)}`).join(' ')
   const expPath = data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${x(i)} ${y(d.expenses)}`).join(' ')
   const profPath = data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${x(i)} ${y(d.profit)}`).join(' ')
 
   const ticks = [0, 25000, 50000, 75000, 100000]
+
+  const isActive = (metric: ActiveMetric) => activeMetric === metric
+  const lineOpacity = (metric: ActiveMetric) => isActive(metric) ? '1' : '0.15'
+
+  const lastIdx = data.length - 1
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }}>
@@ -118,12 +127,30 @@ function LineChart({ data }: { data: typeof monthlyRevenue }) {
       {data.map((d, i) => (
         <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#aaa">{d.month}</text>
       ))}
-      <path d={revPath} fill="none" stroke="#6366f1" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d={expPath} fill="none" stroke="#f87171" strokeWidth="2" strokeDasharray="4 2" strokeLinejoin="round" />
-      <path d={profPath} fill="none" stroke="#34d399" strokeWidth="2" strokeLinejoin="round" />
-      {data.map((d, i) => (
-        <circle key={i} cx={x(i)} cy={y(d.revenue)} r="3" fill="#6366f1" />
+
+      {/* Expense line */}
+      <path d={expPath} fill="none" stroke="#f87171" strokeWidth="2" strokeDasharray="4 2"
+        strokeLinejoin="round" opacity={lineOpacity('expenses')} />
+      {isActive('expenses') && (
+        <text x={x(lastIdx) + 6} y={y(data[lastIdx].expenses) + 4} fontSize="10" fill="#f87171" fontWeight="600">Expenses</text>
+      )}
+
+      {/* Profit line */}
+      <path d={profPath} fill="none" stroke="#34d399" strokeWidth="2"
+        strokeLinejoin="round" opacity={lineOpacity('profit')} />
+      {isActive('profit') && (
+        <text x={x(lastIdx) + 6} y={y(data[lastIdx].profit) + 4} fontSize="10" fill="#34d399" fontWeight="600">Profit</text>
+      )}
+
+      {/* Revenue line — default / primary */}
+      <path d={revPath} fill="none" stroke="#6366f1" strokeWidth="2.5"
+        strokeLinejoin="round" opacity={lineOpacity('revenue')} />
+      {isActive('revenue') && data.map((d, i) => (
+        <circle key={i} cx={x(i)} cy={y(d.revenue)} r="3" fill="#6366f1" opacity="0.8" />
       ))}
+      {isActive('revenue') && (
+        <text x={x(lastIdx) + 6} y={y(data[lastIdx].revenue) + 4} fontSize="10" fill="#6366f1" fontWeight="600">Revenue</text>
+      )}
     </svg>
   )
 }
@@ -138,6 +165,13 @@ function BarChart({ data }: { data: typeof categoryData }) {
   const gap = innerW / data.length
 
   const yTicks = [0, 30000, 60000, 90000, 120000]
+
+  // Color encodes growth direction: strong growth = indigo, decline = rose, neutral = gray
+  const barColor = (growth: number) => {
+    if (growth >= 15) return '#6366f1' // star performers
+    if (growth > 0) return '#a5b4fc'  // growing
+    return '#fca5a5'                   // declining
+  }
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }}>
@@ -156,10 +190,9 @@ function BarChart({ data }: { data: typeof categoryData }) {
         const barH = (d.sales / maxVal) * innerH
         const xPos = PAD.left + i * gap + (gap - barW) / 2
         const yPos = PAD.top + innerH - barH
-        const colors = ['#6366f1', '#8b5cf6', '#a78bfa', '#c4b5fd', '#818cf8', '#4f46e5', '#7c3aed']
         return (
           <g key={i}>
-            <rect x={xPos} y={yPos} width={barW} height={barH} fill={colors[i % colors.length]} rx="3" />
+            <rect x={xPos} y={yPos} width={barW} height={barH} fill={barColor(d.growth)} rx="3" />
             <text x={xPos + barW / 2} y={H - 28} textAnchor="middle" fontSize="9" fill="#666">
               {d.category.split(' ')[0]}
             </text>
@@ -173,50 +206,39 @@ function BarChart({ data }: { data: typeof categoryData }) {
   )
 }
 
-function DonutChart({ data }: { data: typeof trafficSources }) {
-  const total = data.reduce((s, d) => s + d.sessions, 0)
-  const colors = ['#6366f1', '#8b5cf6', '#34d399', '#f59e0b', '#f87171', '#60a5fa', '#a78bfa']
-  let cumAngle = -Math.PI / 2
-
-  const slices = data.map((d, i) => {
-    const angle = (d.sessions / total) * 2 * Math.PI
-    const start = cumAngle
-    cumAngle += angle
-    const end = cumAngle
-    const R = 70, r = 40, cx = 90, cy = 90
-
-    const x1 = cx + R * Math.cos(start), y1 = cy + R * Math.sin(start)
-    const x2 = cx + R * Math.cos(end), y2 = cy + R * Math.sin(end)
-    const ix1 = cx + r * Math.cos(end), iy1 = cy + r * Math.sin(end)
-    const ix2 = cx + r * Math.cos(start), iy2 = cy + r * Math.sin(start)
-    const large = angle > Math.PI ? 1 : 0
-
-    return {
-      path: `M ${x1} ${y1} A ${R} ${R} 0 ${large} 1 ${x2} ${y2} L ${ix1} ${iy1} A ${r} ${r} 0 ${large} 0 ${ix2} ${iy2} Z`,
-      color: colors[i],
-      label: d.source,
-      pct: ((d.sessions / total) * 100).toFixed(1),
-    }
-  })
+// Horizontal bar replaces donut — easier to compare proportions across sources
+function TrafficHBar({ data }: { data: typeof trafficSources }) {
+  const totalSessions = data.reduce((s, d) => s + d.sessions, 0)
+  const maxSessions = data[0].sessions
+  const bestConverter = data.reduce((a, b) => a.rate > b.rate ? a : b)
 
   return (
-    <div className="flex items-center gap-6">
-      <svg viewBox="0 0 180 180" style={{ width: 180, height: 180, flexShrink: 0 }}>
-        {slices.map((s, i) => <path key={i} d={s.path} fill={s.color} />)}
-        <text x="90" y="86" textAnchor="middle" fontSize="12" fill="#666">Total</text>
-        <text x="90" y="102" textAnchor="middle" fontSize="16" fontWeight="bold" fill="#333">
-          {(total / 1000).toFixed(0)}k
-        </text>
-      </svg>
-      <div className="flex flex-col gap-1.5 text-xs">
-        {slices.map((s, i) => (
-          <div key={i} className="flex items-center gap-2">
-            <span style={{ background: s.color }} className="w-2.5 h-2.5 rounded-sm flex-shrink-0" />
-            <span className="text-gray-600 truncate">{s.label}</span>
-            <span className="ml-auto font-medium text-gray-800 pl-2">{s.pct}%</span>
+    <div className="space-y-3">
+      {data.map(d => {
+        const isBest = d.source === bestConverter.source
+        return (
+          <div key={d.source}>
+            <div className="flex items-center justify-between text-xs mb-1">
+              <span className={isBest ? 'font-semibold text-indigo-700' : 'text-gray-600'}>
+                {d.source}
+                {isBest && <span className="ml-1.5 text-indigo-400 font-normal">best converter</span>}
+              </span>
+              <span className="text-gray-500 tabular-nums">
+                {((d.sessions / totalSessions) * 100).toFixed(1)}%
+              </span>
+            </div>
+            <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div
+                className={`h-2 rounded-full transition-all ${isBest ? 'bg-indigo-500' : 'bg-indigo-300'}`}
+                style={{ width: `${(d.sessions / maxSessions) * 100}%` }}
+              />
+            </div>
           </div>
-        ))}
-      </div>
+        )
+      })}
+      <p className="text-xs text-gray-400 pt-1">
+        {totalSessions.toLocaleString()} total sessions
+      </p>
     </div>
   )
 }
@@ -224,7 +246,7 @@ function DonutChart({ data }: { data: typeof trafficSources }) {
 // ─── Main Dashboard ───────────────────────────────────────────────────────────
 
 function Dashboard() {
-  const [activeMetric, setActiveMetric] = React.useState<'revenue' | 'expenses' | 'profit'>('revenue')
+  const [activeMetric, setActiveMetric] = React.useState<ActiveMetric>('revenue')
   const [customerFilter, setCustomerFilter] = React.useState<'All' | 'Active' | 'At Risk' | 'Churned' | 'New'>('All')
   const [sortCol, setSortCol] = React.useState<'orders' | 'totalSpend' | 'ltv'>('totalSpend')
   const [sortDir, setSortDir] = React.useState<'asc' | 'desc'>('desc')
@@ -233,6 +255,9 @@ function Dashboard() {
   const totalProfit = monthlyRevenue.reduce((s, d) => s + d.profit, 0)
   const totalOrders = topCustomers.reduce((s, c) => s + c.orders, 0)
   const avgOrderValue = totalRevenue / totalOrders
+
+  const atRiskCustomers = topCustomers.filter(c => c.status === 'At Risk')
+  const atRiskLTV = atRiskCustomers.reduce((s, c) => s + c.ltv, 0)
 
   const filteredCustomers = topCustomers
     .filter(c => customerFilter === 'All' || c.status === customerFilter)
@@ -259,16 +284,19 @@ function Dashboard() {
     'Bronze': 'bg-orange-50 text-orange-600',
   }
 
+  const bestConvSource = trafficSources.reduce((a, b) => a.rate > b.rate ? a : b)
+
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
 
-        {/* Header */}
+        {/* Header — action title: what to know + what it covers */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Analytics Dashboard</h1>
+            <h1 className="text-2xl font-bold text-gray-900">Revenue up 18% — strong Q4 closes the year at $848k</h1>
             <p className="text-sm text-gray-500 mt-0.5">Full-year performance · Jan – Dec 2025</p>
           </div>
+          {/* Metric toggle — now controls which line is highlighted */}
           <div className="flex gap-2">
             {(['revenue', 'expenses', 'profit'] as const).map(m => (
               <button
@@ -286,67 +314,101 @@ function Dashboard() {
           </div>
         </div>
 
-        {/* KPI Cards */}
+        {/* KPI Cards — revenue is hero (most important); others are supporting */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard
             label="Total Revenue"
             value={`$${(totalRevenue / 1000).toFixed(0)}k`}
             sub="+18.2% vs last year"
-            color="text-indigo-600"
+            isHero
           />
           <StatCard
             label="Net Profit"
             value={`$${(totalProfit / 1000).toFixed(0)}k`}
             sub={`${((totalProfit / totalRevenue) * 100).toFixed(1)}% margin`}
-            color="text-emerald-600"
           />
           <StatCard
             label="Total Orders"
             value={totalOrders.toLocaleString()}
             sub="from top 20 customers"
-            color="text-violet-600"
           />
           <StatCard
             label="Avg Order Value"
             value={`$${avgOrderValue.toFixed(0)}`}
             sub="+$42 vs last year"
-            color="text-amber-600"
           />
         </div>
+
+        {/* Attention banner — surfaces critical insight from buried table */}
+        {atRiskCustomers.length > 0 && (
+          <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+            <span className="text-amber-500 text-base shrink-0">&#9888;</span>
+            <p className="text-sm text-amber-800">
+              <span className="font-semibold">{atRiskCustomers.length} customers at risk</span>
+              {' '}— ${(atRiskLTV / 1000).toFixed(0)}k combined LTV needs attention.{' '}
+              <button
+                className="underline font-medium hover:text-amber-900"
+                onClick={() => setCustomerFilter('At Risk')}
+              >
+                View accounts
+              </button>
+            </p>
+          </div>
+        )}
 
         {/* Charts Row */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
-          {/* Line Chart */}
+          {/* Line Chart — action title tells the story */}
           <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-semibold text-gray-800">Monthly Revenue vs Expenses</h2>
-              <div className="flex gap-4 text-xs text-gray-500">
-                <span className="flex items-center gap-1.5"><span className="w-4 h-0.5 bg-indigo-500 inline-block" /> Revenue</span>
-                <span className="flex items-center gap-1.5"><span className="w-4 h-0.5 bg-red-400 inline-block" style={{ borderTop: '2px dashed' }} /> Expenses</span>
-                <span className="flex items-center gap-1.5"><span className="w-4 h-0.5 bg-emerald-400 inline-block" /> Profit</span>
-              </div>
+            <div className="mb-1">
+              <h2 className="font-semibold text-gray-800">
+                Revenue grew every quarter — profit held above 40% margin all year
+              </h2>
+              <p className="text-xs text-gray-400 mt-0.5">
+                Click Revenue / Expenses / Profit above to focus a line
+              </p>
             </div>
-            <LineChart data={monthlyRevenue} />
+            <div className="mt-4">
+              <LineChart data={monthlyRevenue} activeMetric={activeMetric} />
+            </div>
           </div>
 
-          {/* Donut */}
+          {/* Traffic — horizontal bar replaces donut; easier to compare proportions */}
           <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-            <h2 className="font-semibold text-gray-800 mb-4">Traffic Sources</h2>
-            <DonutChart data={trafficSources} />
+            <h2 className="font-semibold text-gray-800 mb-1">
+              Organic Search drives volume; Email converts best
+            </h2>
+            <p className="text-xs text-gray-400 mb-4">Sessions by source · 2025</p>
+            <TrafficHBar data={trafficSources} />
           </div>
         </div>
 
         {/* Bar Chart + Recent Events */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-            <h2 className="font-semibold text-gray-800 mb-4">Sales by Category</h2>
+            <h2 className="font-semibold text-gray-800 mb-1">
+              Toys & Sports surging; Books and Home &amp; Garden declining
+            </h2>
+            {/* Color legend — directly explains the encoding */}
+            <div className="flex gap-4 text-xs text-gray-500 mb-4">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block" /> &ge;15% growth
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-indigo-300 inline-block" /> Growing
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-red-300 inline-block" /> Declining
+              </span>
+            </div>
             <BarChart data={categoryData} />
+            {/* Growth table — directly tied to bars, shows the insight */}
             <div className="mt-3 grid grid-cols-2 gap-2">
               {categoryData.map(d => (
                 <div key={d.category} className="flex items-center justify-between text-xs px-2 py-1 bg-gray-50 rounded">
                   <span className="text-gray-600">{d.category}</span>
-                  <span className={`font-medium ${d.growth >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                  <span className={`font-semibold ${d.growth >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
                     {d.growth >= 0 ? '+' : ''}{d.growth}%
                   </span>
                 </div>
@@ -373,7 +435,7 @@ function Dashboard() {
                       <p className="text-xs font-medium text-gray-800 truncate">{ev.event}</p>
                       <p className="text-xs text-gray-500">{ev.user}</p>
                     </div>
-                    <div className="text-right flex-shrink-0">
+                    <div className="text-right shrink-0">
                       <p className="text-xs font-semibold text-gray-700">{ev.value}</p>
                       <p className="text-xs text-gray-400">{ev.time}</p>
                     </div>
@@ -384,10 +446,15 @@ function Dashboard() {
           </div>
         </div>
 
-        {/* Traffic Table */}
+        {/* Traffic Table — action title highlights the key finding */}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100">
-            <h2 className="font-semibold text-gray-800">Traffic & Conversion by Source</h2>
+            <h2 className="font-semibold text-gray-800">
+              Email &amp; Paid Search deliver highest conversion rates — consider shifting budget
+            </h2>
+            <p className="text-xs text-gray-400 mt-0.5">
+              Email converts at {bestConvSource.rate}% — highest among all sources
+            </p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -399,23 +466,33 @@ function Dashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {trafficSources.map((row, i) => (
-                  <tr key={i} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3 font-medium text-gray-800">{row.source}</td>
-                    <td className="px-4 py-3 text-gray-600">{row.sessions.toLocaleString()}</td>
-                    <td className="px-4 py-3 text-gray-600">{row.conversions.toLocaleString()}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="w-16 bg-gray-100 rounded-full h-1.5">
-                          <div className="bg-indigo-500 h-1.5 rounded-full" style={{ width: `${(row.rate / 8) * 100}%` }} />
+                {trafficSources.map((row, i) => {
+                  const isBestConv = row.source === bestConvSource.source
+                  return (
+                    <tr key={i} className={`transition-colors ${isBestConv ? 'bg-indigo-50' : 'hover:bg-gray-50'}`}>
+                      <td className={`px-4 py-3 font-medium ${isBestConv ? 'text-indigo-700' : 'text-gray-800'}`}>
+                        {row.source}
+                      </td>
+                      <td className="px-4 py-3 text-gray-600 tabular-nums">{row.sessions.toLocaleString()}</td>
+                      <td className="px-4 py-3 text-gray-600 tabular-nums">{row.conversions.toLocaleString()}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <div className="w-16 bg-gray-100 rounded-full h-1.5">
+                            <div
+                              className={`h-1.5 rounded-full ${isBestConv ? 'bg-indigo-500' : 'bg-indigo-300'}`}
+                              style={{ width: `${(row.rate / 8) * 100}%` }}
+                            />
+                          </div>
+                          <span className={`tabular-nums ${isBestConv ? 'font-semibold text-indigo-700' : 'text-gray-700'}`}>
+                            {row.rate}%
+                          </span>
                         </div>
-                        <span className="text-gray-700">{row.rate}%</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">${row.revenue.toLocaleString()}</td>
-                    <td className="px-4 py-3 text-gray-600">${(row.revenue / row.sessions).toFixed(2)}</td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-4 py-3 text-gray-600 tabular-nums">${row.revenue.toLocaleString()}</td>
+                      <td className="px-4 py-3 text-gray-600 tabular-nums">${(row.revenue / row.sessions).toFixed(2)}</td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -424,7 +501,14 @@ function Dashboard() {
         {/* Customer Table */}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-4 flex-wrap">
-            <h2 className="font-semibold text-gray-800">Top 20 Customers</h2>
+            <div>
+              <h2 className="font-semibold text-gray-800">Top 20 Customers</h2>
+              {customerFilter === 'All' && (
+                <p className="text-xs text-gray-400 mt-0.5">
+                  {atRiskCustomers.length} at-risk accounts · ${(atRiskLTV / 1000).toFixed(0)}k LTV at stake
+                </p>
+              )}
+            </div>
             <div className="flex gap-1.5 flex-wrap">
               {(['All', 'Active', 'At Risk', 'Churned', 'New'] as const).map(f => (
                 <button
@@ -432,11 +516,18 @@ function Dashboard() {
                   onClick={() => setCustomerFilter(f)}
                   className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors ${
                     customerFilter === f
-                      ? 'bg-indigo-600 text-white'
+                      ? f === 'At Risk'
+                        ? 'bg-amber-500 text-white'
+                        : 'bg-indigo-600 text-white'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
                 >
                   {f}
+                  {f === 'At Risk' && customerFilter !== 'At Risk' && (
+                    <span className="ml-1 bg-amber-100 text-amber-700 rounded-full px-1 text-xs">
+                      {atRiskCustomers.length}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -471,41 +562,44 @@ function Dashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {filteredCustomers.map((c, i) => (
-                  <tr key={c.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3 text-gray-400 text-xs">{i + 1}</td>
-                    <td className="px-4 py-3">
-                      <div>
-                        <p className="font-medium text-gray-800">{c.name}</p>
-                        <p className="text-xs text-gray-400">{c.email}</p>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">{c.region}</td>
-                    <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColor[c.status]}`}>
-                        {c.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${tierColor[c.tier]}`}>
-                        {c.tier}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-gray-700 font-medium">{c.orders}</td>
-                    <td className="px-4 py-3 text-gray-700">${c.totalSpend.toLocaleString()}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="w-16 bg-gray-100 rounded-full h-1.5">
-                          <div
-                            className="bg-violet-500 h-1.5 rounded-full"
-                            style={{ width: `${(c.ltv / 214000) * 100}%` }}
-                          />
+                {filteredCustomers.map((c, i) => {
+                  const isAtRisk = c.status === 'At Risk'
+                  return (
+                    <tr key={c.id} className={`transition-colors ${isAtRisk ? 'bg-amber-50 hover:bg-amber-100' : 'hover:bg-gray-50'}`}>
+                      <td className="px-4 py-3 text-gray-400 text-xs">{i + 1}</td>
+                      <td className="px-4 py-3">
+                        <div>
+                          <p className="font-medium text-gray-800">{c.name}</p>
+                          <p className="text-xs text-gray-400">{c.email}</p>
                         </div>
-                        <span className="text-gray-700">${c.ltv.toLocaleString()}</span>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-4 py-3 text-gray-600">{c.region}</td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColor[c.status]}`}>
+                          {c.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${tierColor[c.tier]}`}>
+                          {c.tier}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-gray-700 font-medium tabular-nums">{c.orders}</td>
+                      <td className="px-4 py-3 text-gray-700 tabular-nums">${c.totalSpend.toLocaleString()}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <div className="w-16 bg-gray-100 rounded-full h-1.5">
+                            <div
+                              className="bg-violet-500 h-1.5 rounded-full"
+                              style={{ width: `${(c.ltv / 214000) * 100}%` }}
+                            />
+                          </div>
+                          <span className="text-gray-700 tabular-nums">${c.ltv.toLocaleString()}</span>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
             {filteredCustomers.length === 0 && (

@@ -1,0 +1,7 @@
+{
+  "eval_id": 2,
+  "eval_name": "investor-report-restructure",
+  "prompt": "I'm building a monthly business review page that gets emailed to our investors. It needs to cover revenue metrics, user growth, product usage, team updates, and what's coming next quarter. Right now it's basically a wall of charts and numbers with section headers like 'Revenue', 'Users', 'Product'. Investors keep asking the same follow-up questions after reading it, which tells me the report isn't doing its job. How should I restructure this to actually tell a coherent story?",
+  "assertions": []
+}
+JSONEOF 2>&1
