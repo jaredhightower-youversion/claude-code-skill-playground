@@ -1,0 +1,104 @@
+{
+  "skill_name": "storytelling-with-data",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "I'm building a metrics dashboard for our SaaS product. Right now we show: MRR, ARR, MoM Growth, Churn Rate, LTV, CAC, LTV:CAC Ratio, Active Users, DAU, WAU, MAU, DAU/MAU, New Signups, Churned Users, Expansion Revenue, Contraction Revenue, Net Revenue Retention, Gross Revenue Retention, Support Tickets Open, Avg Response Time. The CEO wants to see 'everything important' on one page. How should I approach designing this dashboard so it actually helps people make decisions rather than just showing a pile of numbers?",
+      "expected_output": "A structured approach to prioritizing and organizing metrics on a dashboard using storytelling principles — should cover: defining the audience and decision being made, cutting vanity metrics, establishing visual hierarchy, grouping related metrics, and creating a clear narrative flow from headline KPIs to supporting detail.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "a0-audience-first",
+          "text": "Response asks about or defines the audience and the decision they need to make before recommending anything (Principle 1 — context before building)",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a0-subtract-metrics",
+          "text": "Response recommends reducing or removing metrics — not just reorganizing all 20, but actually cutting the list based on decision-relevance",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a0-visual-hierarchy",
+          "text": "Response proposes a clear visual hierarchy (e.g., headline KPIs prominent, supporting metrics secondary, details tertiary)",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a0-progressive-disclosure",
+          "text": "Response recommends progressive disclosure — showing the most important metrics upfront, with detail available on demand rather than all at once",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a0-actionable",
+          "text": "Response gives actionable, specific guidance rather than only abstract principles — e.g., recommends specific metrics to cut or specific groupings",
+          "type": "llm_judge"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "prompt": "My sales pipeline table has these columns: Company, Deal Value, Stage (Prospect/Qualified/Proposal/Negotiation/Closed Won/Closed Lost), Owner, Created Date, Last Activity, Close Date, Probability %, Expected Revenue, Days in Stage. I show all 10 columns by default and let users sort by anything. My users keep saying the table feels overwhelming and they can't quickly spot which deals need attention. What specific changes should I make?",
+      "expected_output": "Concrete, actionable recommendations grounded in data storytelling principles: should cover column prioritization/hiding, progressive disclosure, visual hierarchy within the table, using preattentive attributes to surface at-risk deals, action titles for the view, and what the user should be able to DO after looking at the table.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "a1-column-reduce",
+          "text": "Response recommends hiding or removing specific columns by default — not just 'show fewer columns' but identifies which ones and why",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a1-surface-attention",
+          "text": "Response suggests a concrete visual mechanism to surface deals needing attention (e.g., color coding, flags, sorting by Days in Stage, conditional formatting on stale deals)",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a1-default-sort",
+          "text": "Response recommends a purposeful default sort order based on urgency or risk — not arbitrary or alphabetical",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a1-action-title",
+          "text": "Response recommends an action-oriented view title or framing (e.g., 'Deals Needing Attention This Week' rather than just 'Pipeline')",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a1-what-to-do",
+          "text": "Response addresses what the user should actually DO after looking at the table — the table exists to enable an action, not just display data",
+          "type": "llm_judge"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I'm building a monthly business review page that gets emailed to our investors. It needs to cover revenue metrics, user growth, product usage, team updates, and what's coming next quarter. Right now it's basically a wall of charts and numbers with section headers like 'Revenue', 'Users', 'Product'. Investors keep asking the same follow-up questions after reading it, which tells me the report isn't doing its job. How should I restructure this to actually tell a coherent story?",
+      "expected_output": "A narrative-driven restructuring approach: should cover the Bing/Bang/Bongo structure, action titles vs descriptive headers, leading with the Big Idea/executive summary, using comparison context on every number, horizontal logic check (titles tell the story), and ending with a clear call to action or next steps rather than just stopping.",
+      "files": [],
+      "assertions": [
+        {
+          "id": "a2-executive-summary",
+          "text": "Response recommends leading with an executive summary, Big Idea sentence, or headline that answers 'what do you need to know?' before any charts",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a2-action-titles",
+          "text": "Response recommends changing descriptive section headers ('Revenue', 'Users') to action titles that convey the key insight (e.g., 'Revenue grew 18% — enterprise driving the gain')",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a2-comparison-context",
+          "text": "Response recommends adding comparison context to numbers (vs prior period, vs target, vs benchmark) — not just raw values",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a2-diagnoses-follow-ups",
+          "text": "Response addresses WHY investors are asking follow-up questions — diagnosing the root cause (missing context, no narrative, no so-what) rather than just listing generic report tips",
+          "type": "llm_judge"
+        },
+        {
+          "id": "a2-ends-with-action",
+          "text": "Response recommends ending the report with a clear next step, ask, or call to action — not just stopping after the last chart",
+          "type": "llm_judge"
+        }
+      ]
+    }
+  ]
+}

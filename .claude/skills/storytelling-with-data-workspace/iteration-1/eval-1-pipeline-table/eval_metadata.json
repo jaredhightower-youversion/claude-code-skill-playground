@@ -1,0 +1,6 @@
+{
+  "eval_id": 1,
+  "eval_name": "pipeline-table-overwhelm",
+  "prompt": "My sales pipeline table has these columns: Company, Deal Value, Stage, Owner, Created Date, Last Activity, Close Date, Probability %, Expected Revenue, Days in Stage. I show all 10 columns by default and let users sort by anything. My users keep saying the table feels overwhelming and they can't quickly spot which deals need attention. What specific changes should I make?",
+  "assertions": []
+}

@@ -1,0 +1,22 @@
+[
+  {"query": "I'm building an analytics dashboard for our ops team and it's becoming a wall of charts — every PM wants their metrics included. how do i push back and structure this thing?", "should_trigger": true},
+  {"query": "our weekly email report to the exec team isn't landing — people keep asking 'so what should I do?' after reading it. the data is all there, what am I missing?", "should_trigger": true},
+  {"query": "designing a KPI card section for a SaaS product homepage — not sure how many metrics to show or how to make it feel scannable vs overwhelming", "should_trigger": true},
+  {"query": "the pipeline table on our CRM feels noisy. 12 columns, nobody knows where to look. any ideas for cleaning it up?", "should_trigger": true},
+  {"query": "building a metrics page for investors — need it to tell a story about growth and retention but right now it's just numbers. where do i start?", "should_trigger": true},
+  {"query": "I have a bar chart, line chart, pie chart, and a data table all showing different views of the same revenue data. which ones should I keep?", "should_trigger": true},
+  {"query": "my dashboard has MRR, ARR, churn rate, LTV, CAC, DAU, WAU, MAU, NPS, support tickets, avg resolution time — the CEO said it needs to fit on one screen. realistically how do I cut this?", "should_trigger": true},
+  {"query": "what chart type should I use to show how conversion rates changed across 6 customer segments between Q1 and Q4?", "should_trigger": true},
+  {"query": "users aren't clicking the 'take action' CTAs on our insights page even though the data clearly shows a problem. why might that be from a design standpoint?", "should_trigger": true},
+  {"query": "I want to redesign our monthly business review doc — right now the section headers are just 'Revenue', 'Growth', 'Ops'. what's a better structure?", "should_trigger": true},
+  {"query": "how do I center a div in CSS using flexbox?", "should_trigger": false},
+  {"query": "what's the best way to animate a loading skeleton in React while data is fetching?", "should_trigger": false},
+  {"query": "I need to write a SQL query that joins three tables and groups by month — can you help?", "should_trigger": false},
+  {"query": "our signup form has 8 fields and conversion is low. should I split it into multiple steps?", "should_trigger": false},
+  {"query": "I'm building a design system and want consistent spacing tokens — how should I structure them in Tailwind?", "should_trigger": false},
+  {"query": "how do I export data from a table to CSV in the browser using JavaScript?", "should_trigger": false},
+  {"query": "building a landing page for our product launch — need it to feel high-energy and convert visitors to signups", "should_trigger": false},
+  {"query": "our onboarding flow has 5 steps — should I use a progress bar or step indicators?", "should_trigger": false},
+  {"query": "I need to pull live data from an API and display it in a chart using React — what library should I use?", "should_trigger": false},
+  {"query": "how do I set up dark mode in a Next.js app with Tailwind?", "should_trigger": false}
+]
